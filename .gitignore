@@ -1,0 +1,32 @@
+# IDE相关文件
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+
+# Maven构建输出
+target/
+out/
+
+# 编译文件
+*.class
+
+# 日志文件
+*.log
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+*.bak
+*.swp
+*~
+
+# 原始音乐文件（已转换为MP3）
+music/VipSongsDownload/
+

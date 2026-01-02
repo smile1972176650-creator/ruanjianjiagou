@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音阅空间 - 基于代理模式的多媒体内容分发系统</title>
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航栏 -->
+        <header class="header">
+            <div>
+                <h1 class="title">音阅空间</h1>
+                <p class="subtitle">基于代理模式的多媒体内容分发与权限控制系统</p>
+            </div>
+        </header>
+
+        <!-- 首页图片展示区 -->
+        <div class="hero-image-container" id="heroImageContainer">
+            <img src="/SHOU1.jpg" alt="音阅空间首页" class="hero-image" id="heroImage">
+            <div class="hero-overlay">
+                <div class="hero-content">
+                    <h2 class="hero-title">欢迎来到音阅空间</h2>
+                    <p class="hero-subtitle">探索精彩内容，享受阅读与音乐的美好时光</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用户控制区 -->
+        <div class="user-control-panel">
+            <div class="user-info">
+                <span class="user-label">当前用户</span>
+                <span class="user-name" id="userName" th:text="${currentUser.username}">张三</span>
+                <span class="user-badge" id="userBadge" th:classappend="${currentUser.level.name() == 'VIP'} ? 'vip' : 'normal'">
+                    <span th:text="${currentUser.level.name() == 'VIP'} ? 'VIP' : '普通'">普通</span>
+                </span>
+                <span class="quota-info" id="quotaInfo">
+                    <span th:if="${currentUser.level.name() == 'VIP'}">配额：无限制</span>
+                    <span th:unless="${currentUser.level.name() == 'VIP'}" th:text="'配额：' + ${currentUser.usedQuota} + '/' + ${currentUser.dailyQuota}">配额：0/3</span>
+                </span>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showUserStats()">用户统计</button>
+            </div>
+            <div class="control-buttons">
+                <button type="button" class="btn btn-primary" onclick="showLoginModal()">登录/注册</button>
+                <button type="button" class="btn btn-primary" onclick="switchUser()">切换用户身份</button>
+                <div class="proxy-selector">
+                    <label>代理模式：</label>
+                    <input type="radio" name="proxyType" value="static" id="staticProxy" checked>
+                    <label for="staticProxy">静态代理</label>
+                    <input type="radio" name="proxyType" value="dynamic" id="dynamicProxy">
+                    <label for="dynamicProxy">动态代理</label>
+                    <input type="radio" name="proxyType" value="cache" id="cacheProxy">
+                    <label for="cacheProxy">缓存代理</label>
+                    <input type="radio" name="proxyType" value="ratelimit" id="rateLimitProxy">
+                    <label for="rateLimitProxy">频率限制代理</label>
+                    <input type="radio" name="proxyType" value="performance" id="performanceProxy">
+                    <label for="performanceProxy">性能监控代理</label>
+                    <input type="radio" name="proxyType" value="combined" id="combinedProxy">
+                    <label for="combinedProxy">组合代理</label>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="clearCache()">清空缓存</button>
+            </div>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div class="search-panel">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索书籍或音乐..." class="search-input">
+                <button type="button" class="btn btn-primary" onclick="performSearch()">搜索</button>
+                <select id="searchType" class="search-type-select">
+                    <option value="">全部</option>
+                    <option value="书籍">书籍</option>
+                    <option value="音乐">音乐</option>
+                </select>
+            </div>
+            <div class="search-actions">
+                <button type="button" class="btn btn-small btn-secondary" onclick="showFavorites()">我的收藏</button>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showHistory()">访问历史</button>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showPopular()">热门内容</button>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showRecommendations()">推荐内容</button>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showPerformanceStats()">性能监控</button>
+                <button type="button" class="btn btn-small btn-secondary" onclick="showProxyComparison()">代理对比</button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧资源列表 -->
+            <div class="sidebar">
+                <div class="resource-tabs">
+                    <button type="button" class="tab-btn active" onclick="switchTab('books')">电子书</button>
+                    <button type="button" class="tab-btn" onclick="switchTab('music')">音乐</button>
+                </div>
+                <div id="booksTab" class="tab-content active">
+                    <ul class="resource-list" id="bookList">
+                        <li th:each="book, iterStat : ${bookTitles}" 
+                            class="content-item"
+                            th:data-content-type="'书籍'"
+                            th:data-content-id="${bookIds[iterStat.index]}"
+                            th:text="${book}">《设计模式精解》</li>
+                    </ul>
+                </div>
+                <div id="musicTab" class="tab-content">
+                    <ul class="resource-list" id="musicList">
+                        <li th:each="music, iterStat : ${musicTitles}"
+                            class="content-item"
+                            th:data-content-type="'音乐'"
+                            th:data-content-id="${musicIds[iterStat.index]}"
+                            th:text="${music}">《夜空中最亮的星》</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 中间内容显示区 -->
+            <div class="content-area">
+                <div class="content-header">
+                    <h2>内容显示</h2>
+                    <div class="content-actions" id="contentActions" style="display: none;">
+                        <button type="button" class="btn btn-small btn-primary" id="favoriteBtn" onclick="toggleFavorite()">
+                            <span id="favoriteIcon">⭐</span> <span id="favoriteText">收藏</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="content-display" id="contentDisplay">
+                    <div class="welcome-message">
+                        <p>请从左侧列表选择内容</p>
+                        <p class="hint">使用提示</p>
+                        <ul>
+                            <li>普通用户可试读/试听限制内容</li>
+                            <li>VIP用户可访问完整内容，无限制</li>
+                            <li>代理层自动进行权限验证和内容过滤</li>
+                            <li>支持搜索、收藏、推荐等功能</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧统计和流程面板 -->
+            <div class="stats-panel">
+                <div class="stats-section">
+                    <h3>统计信息</h3>
+                    <div class="stats-content" id="statsContent">
+                        <p class="text-muted">暂无统计数据</p>
+                    </div>
+                </div>
+                <div class="flow-section">
+                    <h3>代理工作流程</h3>
+                    <div class="flow-content" id="flowContent">
+                        <p class="text-muted">暂无流程记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部日志区 -->
+        <div class="log-panel">
+            <div class="log-header">
+                <h3>审计日志</h3>
+                <div>
+                    <button type="button" class="btn btn-small btn-secondary" onclick="refreshLogs()">刷新</button>
+                    <button type="button" class="btn btn-small btn-secondary" onclick="exportLogs()">导出日志</button>
+                    <button type="button" class="btn btn-small btn-secondary" onclick="exportStatistics()">导出统计</button>
+                </div>
+            </div>
+            <div class="log-content" id="logContent">
+                <div class="log-entry">暂无日志记录</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录/注册模态框 -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeLoginModal()">&times;</span>
+            <h2>用户登录/注册</h2>
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab-btn active" onclick="switchModalTab('login')">登录</button>
+                <button type="button" class="modal-tab-btn" onclick="switchModalTab('register')">注册</button>
+            </div>
+            <div id="loginForm" class="modal-form">
+                <input type="text" id="loginUsername" placeholder="用户名" class="form-input">
+                <input type="password" id="loginPassword" placeholder="密码" class="form-input">
+                <button type="button" class="btn btn-primary" onclick="performLogin()">登录</button>
+            </div>
+            <div id="registerForm" class="modal-form" style="display: none;">
+                <input type="text" id="registerUsername" placeholder="用户名" class="form-input">
+                <input type="password" id="registerPassword" placeholder="密码（至少6位）" class="form-input">
+                <input type="email" id="registerEmail" placeholder="邮箱" class="form-input">
+                <button type="button" class="btn btn-primary" onclick="performRegister()">注册</button>
+            </div>
+            <div id="modalMessage" class="modal-message"></div>
+        </div>
+    </div>
+
+    <!-- 收藏列表模态框 -->
+    <div id="favoritesModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeFavoritesModal()">&times;</span>
+            <h2>我的收藏</h2>
+            <div id="favoritesList" class="favorites-list">
+                <p class="text-muted">加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户统计模态框 -->
+    <div id="userStatsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserStatsModal()">&times;</span>
+            <h2>用户统计</h2>
+            <div id="userStatsContent" class="stats-display">
+                <p class="text-muted">加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/main.js}"></script>
+</body>
+</html>
+
